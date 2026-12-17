@@ -1,0 +1,114 @@
+name: Build & Release Android APK + iOS IPA (iPhone & iPad)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build_android:
+    name: Android & HarmonyOS (Universal APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies & verify
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      - name: Build universal Android APK
+        run: flutter build apk --release
+
+      - name: Prepare Android release artifact
+        run: |
+          mkdir -p dist-android
+          cp build/app/outputs/flutter-apk/app-release.apk dist-android/MOUSSAHAMDI-Notebook-Mobile-Universal.apk
+
+      - name: Upload Android artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: dist-android/*
+
+  build_ios:
+    name: iOS — iPhone & iPad (Unsigned IPA)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS Release (iPhone & iPad, no-codesign)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package .ipa for iPhone & iPad
+        run: |
+          mkdir -p dist-ios Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/Runner.app
+          zip -r -y dist-ios/MOUSSAHAMDI-Notebook-Mobile-iOS-Unsigned.ipa Payload
+          rm -rf Payload
+
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-release
+          path: dist-ios/*
+
+  publish_release:
+    name: Publish GitHub Release (Android APK + iOS IPA + SHA256)
+    needs: [build_android, build_ios]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-releases
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd all-releases
+          sha256sum * > SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: MOUSSAHAMDI Notebook Mobile 1.0.0 (Android & iOS)
+          body: |
+            ## MOUSSAHAMDI Notebook Mobile 1.0.0 — Free & Open Source (MIT License)
+            > **هدية مجانية ومفتوحة المصدر للعالم — بدون متاجر، بدون إعلانات، بدون اشتراكات، بدون إنترنت.**
+            > Official Website: https://www.moussahamdi.com
+
+            ### Key Highlights
+            - **🎙️ Voice-First Accessibility**: Opens directly on Voice Notes with a huge 1-tap record button and **56 random visual picture icons** so users who cannot read or write can find and play recordings effortlessly.
+            - **🌍 10 Languages**: Arabic (RTL), English, French, Spanish, German, Italian, Chinese, Japanese, Russian, Turkish.
+            - **📡 Offline Wireless Exchange & Sync**: Send notes or run full two-way sync over local Wi-Fi/Hotspot (Phone ⇄ Phone / iPad / Tablet ⇄ Desktop PC 1.6.5 Gold).
+            - **📚 13 Specialized Note Types & Built-In Field Tools**: 100% SQLite parity with **MOUSSAHAMDI Notebook Desktop 1.6.5 Gold**.
+
+            ### Official Downloads
+            - **Android & HarmonyOS**: `MOUSSAHAMDI-Notebook-Mobile-Universal.apk` — Direct install without any app store.
+            - **iOS (iPhone & iPad, iOS 15+)**: `MOUSSAHAMDI-Notebook-Mobile-iOS-Unsigned.ipa` — Install via **AltStore**, **SideStore**, **Sideloadly**, or build & sign directly from source in **Xcode**.
+            - **Integrity**: Verify checksums against `SHA256SUMS.txt`.
+          files: all-releases/*
