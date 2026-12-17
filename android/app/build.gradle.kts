@@ -16,7 +16,9 @@ if (keystorePropertiesFile.exists()) {
 android {
     namespace = "com.moussahamdi.moussahamdi_notebook_mobile"
     compileSdk = flutter.compileSdkVersion
-    buildToolsVersion = "36.1.0"
+    if (System.getenv("CI") == null) {
+        buildToolsVersion = "36.1.0"
+    }
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

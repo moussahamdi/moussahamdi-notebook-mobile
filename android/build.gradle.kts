@@ -17,9 +17,11 @@ subprojects {
 }
 subprojects {
     project.evaluationDependsOn(":app")
-    plugins.withId("com.android.library") {
-        extensions.configure<com.android.build.api.dsl.LibraryExtension>("android") {
-            buildToolsVersion = "36.1.0"
+    if (System.getenv("CI") == null) {
+        plugins.withId("com.android.library") {
+            extensions.configure<com.android.build.api.dsl.LibraryExtension>("android") {
+                buildToolsVersion = "36.1.0"
+            }
         }
     }
 }
