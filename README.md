@@ -1,32 +1,31 @@
-# MOUSSAHAMDI Notebook Mobile — 1.0.0 (Free & Open Source)
+# MOUSSAHAMDI Notebook Mobile — 1.2.0 (Free & Open Source)
 
 > **هدية مجانية ومفتوحة المصدر للعالم — بدون متاجر، بدون إعلانات، بدون اشتراكات، بدون إنترنت.**  
 > **A 100% Free & Open-Source Gift to the World — Offline-First, Zero Ads, Zero Subscriptions, Zero Tracking.**
 
 **Author:** Moussa Hamdi — [www.moussahamdi.com](https://www.moussahamdi.com)  
-**Desktop Companion (`1.6.5 Gold`):** [moussahamdi-notebook](https://github.com/moussahamdi/moussahamdi-notebook)  
-**Releases (Android APK + iOS IPA):** [GitHub Releases](https://github.com/moussahamdi/moussahamdi-notebook-mobile/releases)  
+**Desktop Companion (`1.8.5 Gold`):** [moussahamdi-notebook](https://github.com/moussahamdi/moussahamdi-notebook)  
+**Releases (Android / Huawei AppGallery APK + iOS IPA):** [GitHub Releases](https://github.com/moussahamdi/moussahamdi-notebook-mobile/releases)  
+**Privacy Policy (Huawei AppGallery):** [www.moussahamdi.com/privacy-policy.html](https://www.moussahamdi.com/privacy-policy.html)  
 **License:** MIT License ([LICENSE](LICENSE))
 
 ---
 
-## ✨ أبرز المزايا | Key Features
+## ✨ أبرز المزايا في الإصدار 1.2.0 | Key Features
 
-- **🎙️ Voice-First Accessibility (مصمّمة أيضاً لغير القارئين والكتّاب):**
-  - Voice Notes is the **very first tab** on launch with a huge one-tap microphone button — zero typing required.
-  - Every voice note automatically receives a **random bold everyday picture icon** (from **56 distinct visual icons** such as `🔥 💧 ⛺ 🐪 🔋 ⚽ 🚜 🌻 🔑`) so workers who cannot read or write can recognize and replay their recordings at a glance, with a dice button (`🎲`) to shuffle anytime.
-- **🌍 10 Languages Built-In (10 لغات كاملة):**
-  - العربية (`RTL`), English, Français, Español, Deutsch, Italiano, 中文 (Chinese), 日本語 (Japanese), Русский (Russian), Türkçe (Turkish).
-- **📡 Offline Wireless Exchange & Sync (تبادل ومزامنة لاسلكية بدون إنترنت):**
-  - Send 1 or more selected notes (including voice notes with their random picture icons, audio, images, and specialized data) or run full two-way sync over local Wi-Fi or a phone Hotspot:
-    - 📱 Phone ⇄ Phone / Tablet ⇄ Tablet / iPhone ⇄ iPad
-    - 💻 Phone / Tablet ⇄ Desktop PC (`1.6.5 Gold`)
-  - Automatic nearby device discovery (UDP `18767`) + HTTP transfer (`18766`) + optional pairing PIN.
-- **🔌 Direct 1-Click USB Sync (ADB & Shared Folder):**
-  - Exact 34-table SQLite parity with **MOUSSAHAMDI Notebook Desktop 1.6.5 Gold**.
-- **📚 13 Specialized Note Types & Built-In Field Tools:**
-  - Simple, Contacts, Satellite Map Locations (Point / Path / Polygon), Bookmarks, Citations, Timed Procedures, 6-View Calendar Appointments, Meters, Products & Prices, Comparisons, Environment (Weather / Water / Soil), Bio Experiments, and 2D/3D Engineering Sketch.
-  - Sequential Audio Radio, Currency Converter, Universal Unit Converter (including Feddan / Donum), Comprehensive Statistics Dashboard, Visual Image Search, JSON/CSV Export, Favorites, About & User Guide, and 12 WCAG Themes.
+- **🎬 1. مقاطع ريلز 8 ثوانٍ (تُفتح أولاً بتجربة تيك توك):**
+  - سجّل وشاهد ملاحظاتك المرئية في مقاطع مدتها 8 ثوانٍ بتمرير عمودي سلس.
+  - إعجاب تراكمي بحد أقصى **إعجاب واحد في اليوم الواحد**، واحتساب المشاهدة بحد أقصى **5 مرات في اليوم الواحد**، مع خصائص بصرية (مثل لون السجادة أو الحائط) وربط جهات الاتصال كذكريات.
+- **📷 2. ألبوم الصور وماسح المستندات والملاحظات اليدوية:**
+  - تحويل صور الكاميرا إلى مستندات واضحة تفيد الطالب وتصنيف الملاحظات المكتوبة باليد محلياً بدون إنترنت.
+  - كل صورة هي ملاحظة كاملة تدعم الخصائص البصرية (مثل لون الزهرة في النبات) وربط الأشخاص كذكريات.
+- **📝 3. الملاحظات الكتابية (الأيقونة الوسطى) — 13 نوعاً متخصصاً:**
+  - أساس البرنامج في منتصف شريط التبويبات الخمسة، بـ 13 نوعاً متخصصاً وتوافق SQLite كامل مع **برنامج سطح المكتب 1.8.5 Gold**.
+- **📻 4. الراديو مع علامات الثواني والتعليقات:**
+  - ملاحظات صوتية متسلسلة مع وضع علامات زمنية داخل ثواني التسجيل وكتابة تعليق لكل ثانية والقفز إليها فوراً.
+- **🛠️ 5. الأدوات والخيارات، الهوية الجديدة، 4 تنسيقات و10 لغات:**
+  - الشعار الأصلي بخلفية بيضاء وألوان الطيف السبعة مع **4 تنسيقات فقط لراحة العين** (`الأبيض`، `الأحمر الدافئ`، `البني ورق قديم`، `الأسود`).
+  - **10 لغات كاملة**، مزامنة محلية بدون إنترنت عبر **Wi-Fi وUSB** مع سطح المكتب (`1.8.5 Gold`)، ومتوافق أصلياً مع **Huawei AppGallery / HarmonyOS (Zero GMS)**.
 
 ---
 

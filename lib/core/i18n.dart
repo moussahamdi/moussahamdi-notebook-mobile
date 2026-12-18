@@ -980,7 +980,84 @@ class AppI18n {
     },
   };
 
+  static const Map<String, Map<String, String>> _superAppTabs = {
+    'ar': {
+      'reels_tab': 'الريلز',
+      'album_tab': 'الألبوم',
+      'written_notes_tab': 'الملاحظات',
+      'radio_tab': 'الراديو',
+      'tools_options_tab': 'الأدوات',
+    },
+    'en': {
+      'reels_tab': 'Reels',
+      'album_tab': 'Album',
+      'written_notes_tab': 'Notes',
+      'radio_tab': 'Radio',
+      'tools_options_tab': 'Tools',
+    },
+    'fr': {
+      'reels_tab': 'Reels',
+      'album_tab': 'Album',
+      'written_notes_tab': 'Notes',
+      'radio_tab': 'Radio',
+      'tools_options_tab': 'Outils',
+    },
+    'es': {
+      'reels_tab': 'Reels',
+      'album_tab': 'Álbum',
+      'written_notes_tab': 'Notas',
+      'radio_tab': 'Radio',
+      'tools_options_tab': 'Herram.',
+    },
+    'de': {
+      'reels_tab': 'Reels',
+      'album_tab': 'Album',
+      'written_notes_tab': 'Notizen',
+      'radio_tab': 'Radio',
+      'tools_options_tab': 'Extras',
+    },
+    'it': {
+      'reels_tab': 'Reels',
+      'album_tab': 'Album',
+      'written_notes_tab': 'Note',
+      'radio_tab': 'Radio',
+      'tools_options_tab': 'Strumenti',
+    },
+    'zh': {
+      'reels_tab': '短视频',
+      'album_tab': '相册',
+      'written_notes_tab': '笔记',
+      'radio_tab': '电台',
+      'tools_options_tab': '工具',
+    },
+    'ja': {
+      'reels_tab': 'リール',
+      'album_tab': 'アルバム',
+      'written_notes_tab': 'ノート',
+      'radio_tab': 'ラジオ',
+      'tools_options_tab': 'ツール',
+    },
+    'ru': {
+      'reels_tab': 'Рилсы',
+      'album_tab': 'Альбом',
+      'written_notes_tab': 'Заметки',
+      'radio_tab': 'Радио',
+      'tools_options_tab': 'Опции',
+    },
+    'tr': {
+      'reels_tab': 'Reels',
+      'album_tab': 'Albüm',
+      'written_notes_tab': 'Notlar',
+      'radio_tab': 'Radyo',
+      'tools_options_tab': 'Araçlar',
+    },
+  };
+
   String t(String key) {
-    return _strings[lang]?[key] ?? _strings['en']?[key] ?? key;
+    return _superAppTabs[lang]?[key] ??
+        _superAppTabs['en']?[key] ??
+        _strings[lang]?[key] ??
+        _strings['en']?[key] ??
+        key;
   }
 }

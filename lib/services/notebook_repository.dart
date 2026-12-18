@@ -9,6 +9,7 @@ import '../core/database_helper.dart';
 import '../core/i18n.dart';
 import '../core/voice_icons.dart';
 import '../models/notebook_models.dart';
+import 'reel_rules.dart';
 
 String utcNowIso() => DateTime.now().toUtc().toIso8601String();
 
@@ -50,6 +51,18 @@ class NotebookRepository {
     final images = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM note_images')) ?? 0;
     final audio = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM audio_attachments')) ?? 0;
     final favs = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM favorite_lists')) ?? 0;
+    final reels = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM video_reels')) ?? 0;
+    final reelLikes = Sqflite.firstIntValue(await db.rawQuery('SELECT COALESCE(SUM(total_likes), 0) FROM video_reels')) ?? 0;
+    final reelViews = Sqflite.firstIntValue(await db.rawQuery('SELECT COALESCE(SUM(total_views), 0) FROM video_reels')) ?? 0;
+    final docs = Sqflite.firstIntValue(
+          await db.rawQuery("SELECT COUNT(*) FROM note_images WHERE media_kind = 'document'"),
+        ) ??
+        0;
+    final handwritten = Sqflite.firstIntValue(
+          await db.rawQuery("SELECT COUNT(*) FROM note_images WHERE media_kind = 'handwritten'"),
+        ) ??
+        0;
+    final markers = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM audio_markers')) ?? 0;
     return {
       'notes': notes,
       'sections': sections,
@@ -57,6 +70,12 @@ class NotebookRepository {
       'images': images,
       'audio': audio,
       'favorites': favs,
+      'reels': reels,
+      'reel_likes': reelLikes,
+      'reel_views': reelViews,
+      'documents': docs,
+      'handwritten': handwritten,
+      'audio_markers': markers,
     };
   }
 
@@ -715,16 +734,42 @@ class NotebookRepository {
   }
 
   /// Sequential Audio Radio playlist across all notes (newest first, matching Desktop Radio).
-  Future<List<Map<String, Object?>>> listAllRadioClips({int limit = 200}) async {
+  Future<List<Map<String, Object?>>> listAllRadioClips({int limit = 200, String query = ''}) async {
     final db = await _db;
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) {
+      return db.rawQuery('''
+        SELECT a.*,
+          n.body AS note_body,
+          n.note_type,
+          s.name AS section_name,
+          (SELECT COUNT(*) FROM audio_markers m WHERE m.audio_id = a.id) AS marker_count
+        FROM audio_attachments a
+        JOIN notes n ON n.id = a.note_id
+        LEFT JOIN forum_sections s ON s.id = n.section_id
+        ORDER BY a.created_at DESC, a.id DESC
+        LIMIT ?
+      ''', [limit]);
+    }
+    final pat = '%$q%';
     return db.rawQuery('''
-      SELECT a.*, n.body AS note_body, n.note_type, s.name AS section_name
+      SELECT a.*,
+        n.body AS note_body,
+        n.note_type,
+        s.name AS section_name,
+        (SELECT COUNT(*) FROM audio_markers m WHERE m.audio_id = a.id) AS marker_count
       FROM audio_attachments a
       JOIN notes n ON n.id = a.note_id
       LEFT JOIN forum_sections s ON s.id = n.section_id
+      WHERE LOWER(a.title) LIKE ?
+         OR LOWER(n.body) LIKE ?
+         OR EXISTS (
+           SELECT 1 FROM audio_markers m
+           WHERE m.audio_id = a.id AND LOWER(m.comment) LIKE ?
+         )
       ORDER BY a.created_at DESC, a.id DESC
       LIMIT ?
-    ''', [limit]);
+    ''', [pat, pat, pat, limit]);
   }
 
   Future<String> pickFreshVoiceIcon() async {
@@ -1048,5 +1093,678 @@ class NotebookRepository {
   Future<List<Map<String, Object?>>> listSyncHistory() async {
     final db = await _db;
     return db.query('sync_state', orderBy: 'last_sync_at DESC');
+  }
+
+  // ===========================================================================
+  // 1. VIDEO REELS (8-second clips, max 1 like/day, max 5 counted views/day)
+  // ===========================================================================
+
+  Future<List<VideoReelModel>> listReels({
+    String query = '',
+    String? category,
+    int? contactNoteId,
+    DateTime? now,
+    int limit = 200,
+  }) async {
+    final db = await _db;
+    final today = ReelRules.localDateKey(now ?? DateTime.now());
+    final where = <String>[];
+    final args = <Object?>[today, today];
+
+    if (category != null && category.trim().isNotEmpty && category != 'all') {
+      where.add('LOWER(r.category) = ?');
+      args.add(category.trim().toLowerCase());
+    }
+    if (contactNoteId != null) {
+      where.add('(r.contact_ids_json LIKE ? OR r.contact_ids_json LIKE ? OR r.contact_ids_json LIKE ? OR r.contact_ids_json = ?)');
+      args.add('[$contactNoteId,%');
+      args.add('%,$contactNoteId,%');
+      args.add('%,$contactNoteId]');
+      args.add('[$contactNoteId]');
+    }
+    final q = query.trim().toLowerCase();
+    if (q.isNotEmpty) {
+      final pat = '%$q%';
+      where.add('''(
+        LOWER(r.caption) LIKE ?
+        OR LOWER(r.category) LIKE ?
+        OR LOWER(r.people) LIKE ?
+        OR LOWER(r.objects) LIKE ?
+        OR LOWER(r.actions) LIKE ?
+        OR LOWER(r.object_properties) LIKE ?
+        OR LOWER(r.properties_json) LIKE ?
+      )''');
+      for (int i = 0; i < 7; i++) {
+        args.add(pat);
+      }
+    }
+
+    final whereSql = where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}';
+    final rows = await db.rawQuery('''
+      SELECT r.*,
+        (SELECT COUNT(*) FROM reel_daily_likes l WHERE l.reel_id = r.id AND l.like_date = ?) AS liked_today,
+        COALESCE((SELECT v.view_count FROM reel_daily_views v WHERE v.reel_id = r.id AND v.view_date = ?), 0) AS views_today
+      FROM video_reels r
+      $whereSql
+      ORDER BY r.created_at DESC, r.id DESC
+      LIMIT ?
+    ''', [...args, limit]);
+    return rows.map(VideoReelModel.fromMap).toList();
+  }
+
+  Future<VideoReelModel> createReel({
+    required File sourceVideoFile,
+    String caption = '',
+    String category = 'general',
+    int durationMs = ReelRules.maxReelDurationMs,
+    List<VisualProperty> properties = const [],
+    String objects = '',
+    String actions = '',
+    List<int> contactNoteIds = const [],
+    String extraPeople = '',
+    int? sectionId,
+  }) async {
+    final db = await _db;
+    final videosDir = await _dbHelper.mediaDir('videos');
+    final ext = p.extension(sourceVideoFile.path).isNotEmpty ? p.extension(sourceVideoFile.path) : '.mp4';
+    final filename = 'reel_${_uuid.v4().replaceAll('-', '').substring(0, 12)}$ext';
+    final dest = File(p.join(videosDir.path, filename));
+    await sourceVideoFile.copy(dest.path);
+
+    final linkedPeopleNames = await _resolveContactNames(contactNoteIds);
+    final allPeople = [
+      ...linkedPeopleNames,
+      if (extraPeople.trim().isNotEmpty) extraPeople.trim(),
+    ].join(', ');
+
+    final propSummary = VisualProperty.toSearchableText(properties);
+    final clampedMs = ReelRules.clampReelDurationMs(durationMs);
+
+    final noteLines = <String>[
+      '🎬 ${caption.trim().isEmpty ? 'Video Note (8s)' : caption.trim()}',
+      if (category.trim().isNotEmpty) '📂 $category',
+      if (propSummary.isNotEmpty) '🎨 $propSummary',
+      if (allPeople.isNotEmpty) '👥 $allPeople',
+      if (objects.trim().isNotEmpty) '🔎 ${objects.trim()}',
+    ];
+    final noteId = await createNote(
+      body: noteLines.join('\n'),
+      sectionId: sectionId,
+      noteType: 'simple',
+      icon: '🎬',
+      tags: ['reel', if (category.trim().isNotEmpty) category.trim()].join(', '),
+    );
+
+    final now = utcNowIso();
+    final suuid = _uuid.v4();
+    final id = await db.insert('video_reels', {
+      'note_id': noteId,
+      'filename': filename,
+      'caption': caption.trim(),
+      'category': category.trim().isEmpty ? 'general' : category.trim(),
+      'duration_ms': clampedMs,
+      'people': allPeople,
+      'objects': objects.trim(),
+      'actions': actions.trim(),
+      'object_properties': propSummary,
+      'properties_json': VisualProperty.encodeList(properties),
+      'contact_ids_json': jsonEncode(contactNoteIds),
+      'total_likes': 0,
+      'total_views': 0,
+      'created_at': now,
+      'updated_at': now,
+      'sync_uuid': suuid,
+    });
+
+    return VideoReelModel(
+      id: id,
+      syncUuid: suuid,
+      noteId: noteId,
+      filename: filename,
+      caption: caption.trim(),
+      category: category.trim().isEmpty ? 'general' : category.trim(),
+      durationMs: clampedMs,
+      people: allPeople,
+      objects: objects.trim(),
+      actions: actions.trim(),
+      objectProperties: propSummary,
+      properties: properties,
+      contactIds: contactNoteIds,
+      totalLikes: 0,
+      totalViews: 0,
+      likedToday: false,
+      viewsToday: 0,
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  Future<void> updateReelMetadata({
+    required int reelId,
+    required String caption,
+    required String category,
+    required List<VisualProperty> properties,
+    String objects = '',
+    String actions = '',
+    List<int> contactNoteIds = const [],
+    String extraPeople = '',
+  }) async {
+    final db = await _db;
+    final linkedPeopleNames = await _resolveContactNames(contactNoteIds);
+    final allPeople = [
+      ...linkedPeopleNames,
+      if (extraPeople.trim().isNotEmpty) extraPeople.trim(),
+    ].join(', ');
+    final propSummary = VisualProperty.toSearchableText(properties);
+    final now = utcNowIso();
+
+    await db.update(
+      'video_reels',
+      {
+        'caption': caption.trim(),
+        'category': category.trim().isEmpty ? 'general' : category.trim(),
+        'people': allPeople,
+        'objects': objects.trim(),
+        'actions': actions.trim(),
+        'object_properties': propSummary,
+        'properties_json': VisualProperty.encodeList(properties),
+        'contact_ids_json': jsonEncode(contactNoteIds),
+        'updated_at': now,
+      },
+      where: 'id = ?',
+      whereArgs: [reelId],
+    );
+
+    final rows = await db.query('video_reels', columns: ['note_id'], where: 'id = ?', whereArgs: [reelId], limit: 1);
+    final noteId = rows.isNotEmpty ? (rows.first['note_id'] as num?)?.toInt() : null;
+    if (noteId != null) {
+      final noteLines = <String>[
+        '🎬 ${caption.trim().isEmpty ? 'Video Note (8s)' : caption.trim()}',
+        if (category.trim().isNotEmpty) '📂 $category',
+        if (propSummary.isNotEmpty) '🎨 $propSummary',
+        if (allPeople.isNotEmpty) '👥 $allPeople',
+        if (objects.trim().isNotEmpty) '🔎 ${objects.trim()}',
+      ];
+      await db.update(
+        'notes',
+        {'body': noteLines.join('\n'), 'updated_at': now},
+        where: 'id = ?',
+        whereArgs: [noteId],
+      );
+    }
+  }
+
+  Future<void> deleteReel(int reelId) async {
+    final db = await _db;
+    final rows = await db.query('video_reels', columns: ['filename'], where: 'id = ?', whereArgs: [reelId], limit: 1);
+    await db.delete('video_reels', where: 'id = ?', whereArgs: [reelId]);
+    if (rows.isNotEmpty) {
+      final fn = (rows.first['filename'] as String?) ?? '';
+      if (fn.isNotEmpty) {
+        final videosDir = await _dbHelper.mediaDir('videos');
+        final f = File(p.join(videosDir.path, fn));
+        if (await f.exists()) {
+          try {
+            await f.delete();
+          } catch (_) {}
+        }
+      }
+    }
+  }
+
+  /// Records a daily like for [reelId].
+  /// Rule: User can like the same video multiple times across different days,
+  /// but at most ONCE per calendar day.
+  Future<({bool added, int totalLikes, bool likedToday})> recordReelLike(
+    int reelId, {
+    DateTime? now,
+  }) async {
+    final db = await _db;
+    final today = ReelRules.localDateKey(now ?? DateTime.now());
+    final iso = utcNowIso();
+    return db.transaction((txn) async {
+      final existing = await txn.query(
+        'reel_daily_likes',
+        where: 'reel_id = ? AND like_date = ?',
+        whereArgs: [reelId, today],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) {
+        final r = await txn.query('video_reels', columns: ['total_likes'], where: 'id = ?', whereArgs: [reelId], limit: 1);
+        final total = r.isNotEmpty ? (r.first['total_likes'] as num?)?.toInt() ?? 0 : 0;
+        return (added: false, totalLikes: total, likedToday: true);
+      }
+
+      await txn.insert('reel_daily_likes', {
+        'reel_id': reelId,
+        'like_date': today,
+        'created_at': iso,
+      });
+      await txn.rawUpdate(
+        'UPDATE video_reels SET total_likes = total_likes + 1, updated_at = ? WHERE id = ?',
+        [iso, reelId],
+      );
+      final r = await txn.query('video_reels', columns: ['total_likes'], where: 'id = ?', whereArgs: [reelId], limit: 1);
+      final total = r.isNotEmpty ? (r.first['total_likes'] as num?)?.toInt() ?? 1 : 1;
+      return (added: true, totalLikes: total, likedToday: true);
+    });
+  }
+
+  /// Records a view for [reelId].
+  /// Rule: User may watch unlimited times in a day, but view count only
+  /// increments up to 5 times per video per calendar day.
+  Future<({bool counted, int totalViews, int viewsToday})> recordReelView(
+    int reelId, {
+    DateTime? now,
+  }) async {
+    final db = await _db;
+    final today = ReelRules.localDateKey(now ?? DateTime.now());
+    final iso = utcNowIso();
+    return db.transaction((txn) async {
+      final existing = await txn.query(
+        'reel_daily_views',
+        where: 'reel_id = ? AND view_date = ?',
+        whereArgs: [reelId, today],
+        limit: 1,
+      );
+      final currentDaily = existing.isNotEmpty ? (existing.first['view_count'] as num?)?.toInt() ?? 0 : 0;
+      final reelRow = await txn.query('video_reels', columns: ['total_views'], where: 'id = ?', whereArgs: [reelId], limit: 1);
+      final currentTotal = reelRow.isNotEmpty ? (reelRow.first['total_views'] as num?)?.toInt() ?? 0 : 0;
+
+      final eval = ReelRules.evaluateDailyView(
+        currentDailyCount: currentDaily,
+        currentTotalViews: currentTotal,
+      );
+      if (!eval.counted) {
+        return (counted: false, totalViews: currentTotal, viewsToday: currentDaily);
+      }
+
+      if (existing.isEmpty) {
+        await txn.insert('reel_daily_views', {
+          'reel_id': reelId,
+          'view_date': today,
+          'view_count': eval.newDailyCount,
+          'updated_at': iso,
+        });
+      } else {
+        await txn.update(
+          'reel_daily_views',
+          {'view_count': eval.newDailyCount, 'updated_at': iso},
+          where: 'reel_id = ? AND view_date = ?',
+          whereArgs: [reelId, today],
+        );
+      }
+      await txn.rawUpdate(
+        'UPDATE video_reels SET total_views = ?, updated_at = ? WHERE id = ?',
+        [eval.newTotalViews, iso, reelId],
+      );
+      return (counted: true, totalViews: eval.newTotalViews, viewsToday: eval.newDailyCount);
+    });
+  }
+
+  Future<({List<String> likeDates, List<Map<String, Object?>> dailyViews})> getReelEngagementHistory(int reelId) async {
+    final db = await _db;
+    final likes = await db.query(
+      'reel_daily_likes',
+      columns: ['like_date'],
+      where: 'reel_id = ?',
+      whereArgs: [reelId],
+      orderBy: 'like_date DESC',
+      limit: 60,
+    );
+    final views = await db.query(
+      'reel_daily_views',
+      where: 'reel_id = ?',
+      whereArgs: [reelId],
+      orderBy: 'view_date DESC',
+      limit: 60,
+    );
+    return (
+      likeDates: likes.map((e) => (e['like_date'] as String?) ?? '').where((e) => e.isNotEmpty).toList(),
+      dailyViews: views,
+    );
+  }
+
+  // ===========================================================================
+  // 2. PHOTO ALBUM, DOCUMENT SCANNER & VISUAL PROPERTIES
+  // ===========================================================================
+
+  Future<List<NoteImageModel>> listAlbumImages({
+    String query = '',
+    String? mediaKind,
+    String? category,
+    int? contactNoteId,
+    int limit = 300,
+  }) async {
+    final db = await _db;
+    final where = <String>[];
+    final args = <Object?>[];
+
+    if (mediaKind != null && mediaKind.isNotEmpty && mediaKind != 'all') {
+      where.add('LOWER(COALESCE(i.media_kind, \'photo\')) = ?');
+      args.add(mediaKind.toLowerCase());
+    }
+    if (category != null && category.trim().isNotEmpty && category != 'all') {
+      where.add('LOWER(COALESCE(i.category, \'\')) = ?');
+      args.add(category.trim().toLowerCase());
+    }
+    if (contactNoteId != null) {
+      where.add('(i.contact_ids_json LIKE ? OR i.contact_ids_json LIKE ? OR i.contact_ids_json LIKE ? OR i.contact_ids_json = ?)');
+      args.add('[$contactNoteId,%');
+      args.add('%,$contactNoteId,%');
+      args.add('%,$contactNoteId]');
+      args.add('[$contactNoteId]');
+    }
+    final q = query.trim().toLowerCase();
+    if (q.isNotEmpty) {
+      final pat = '%$q%';
+      where.add('''(
+        LOWER(i.caption) LIKE ?
+        OR LOWER(i.people) LIKE ?
+        OR LOWER(i.objects) LIKE ?
+        OR LOWER(i.actions) LIKE ?
+        OR LOWER(i.object_properties) LIKE ?
+        OR LOWER(COALESCE(i.category, '')) LIKE ?
+        OR LOWER(COALESCE(i.properties_json, '')) LIKE ?
+        OR LOWER(n.body) LIKE ?
+      )''');
+      for (int i = 0; i < 8; i++) {
+        args.add(pat);
+      }
+    }
+
+    final whereSql = where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}';
+    final rows = await db.rawQuery('''
+      SELECT i.*, n.body AS note_body
+      FROM note_images i
+      JOIN notes n ON n.id = i.note_id
+      $whereSql
+      ORDER BY i.created_at DESC, i.id DESC
+      LIMIT ?
+    ''', [...args, limit]);
+    return rows.map(NoteImageModel.fromMap).toList();
+  }
+
+  Future<NoteImageModel> createPhotoNote({
+    required File sourceFile,
+    String caption = '',
+    String mediaKind = 'photo', // 'photo', 'document', 'handwritten'
+    String category = '',
+    List<VisualProperty> properties = const [],
+    String objects = '',
+    String actions = '',
+    List<int> contactNoteIds = const [],
+    String extraPeople = '',
+    int? existingNoteId,
+    int? sectionId,
+  }) async {
+    final db = await _db;
+    final linkedPeopleNames = await _resolveContactNames(contactNoteIds);
+    final allPeople = [
+      ...linkedPeopleNames,
+      if (extraPeople.trim().isNotEmpty) extraPeople.trim(),
+    ].join(', ');
+    final propSummary = VisualProperty.toSearchableText(properties);
+
+    int noteId;
+    if (existingNoteId != null) {
+      noteId = existingNoteId;
+    } else {
+      final kindEmoji = mediaKind == 'document'
+          ? '📄'
+          : (mediaKind == 'handwritten' ? '✍️' : '🖼️');
+      final defaultTitle = mediaKind == 'document'
+          ? 'Scanned Document'
+          : (mediaKind == 'handwritten' ? 'Handwritten Note' : 'Photo Note');
+      final lines = <String>[
+        '$kindEmoji ${caption.trim().isEmpty ? defaultTitle : caption.trim()}',
+        if (category.trim().isNotEmpty) '📂 ${category.trim()}',
+        if (propSummary.isNotEmpty) '🎨 $propSummary',
+        if (allPeople.isNotEmpty) '👥 $allPeople',
+        if (objects.trim().isNotEmpty) '🔎 ${objects.trim()}',
+      ];
+      noteId = await createNote(
+        body: lines.join('\n'),
+        sectionId: sectionId,
+        noteType: 'simple',
+        icon: kindEmoji,
+        tags: [mediaKind, if (category.trim().isNotEmpty) category.trim()].join(', '),
+      );
+    }
+
+    final imagesDir = await _dbHelper.mediaDir('images');
+    final ext = p.extension(sourceFile.path).isNotEmpty ? p.extension(sourceFile.path) : '.jpg';
+    final filename = 'img_${_uuid.v4().replaceAll('-', '').substring(0, 12)}$ext';
+    final dest = File(p.join(imagesDir.path, filename));
+    await sourceFile.copy(dest.path);
+
+    final now = utcNowIso();
+    final suuid = _uuid.v4();
+    final id = await db.insert('note_images', {
+      'note_id': noteId,
+      'filename': filename,
+      'caption': caption.trim(),
+      'people': allPeople,
+      'objects': objects.trim(),
+      'actions': actions.trim(),
+      'object_properties': propSummary,
+      'media_kind': mediaKind,
+      'category': category.trim(),
+      'properties_json': VisualProperty.encodeList(properties),
+      'contact_ids_json': jsonEncode(contactNoteIds),
+      'sort_order': 0,
+      'created_at': now,
+      'sync_uuid': suuid,
+    });
+    await db.update('notes', {'updated_at': now}, where: 'id = ?', whereArgs: [noteId]);
+
+    return NoteImageModel(
+      id: id,
+      syncUuid: suuid,
+      noteId: noteId,
+      filename: filename,
+      caption: caption.trim(),
+      people: allPeople,
+      objects: objects.trim(),
+      actions: actions.trim(),
+      objectProperties: propSummary,
+      mediaKind: mediaKind,
+      category: category.trim(),
+      properties: properties,
+      contactIds: contactNoteIds,
+      createdAt: now,
+    );
+  }
+
+  Future<void> updateImageMetadata({
+    required int imageId,
+    required String caption,
+    required String mediaKind,
+    required String category,
+    required List<VisualProperty> properties,
+    String objects = '',
+    String actions = '',
+    List<int> contactNoteIds = const [],
+    String extraPeople = '',
+  }) async {
+    final db = await _db;
+    final linkedPeopleNames = await _resolveContactNames(contactNoteIds);
+    final allPeople = [
+      ...linkedPeopleNames,
+      if (extraPeople.trim().isNotEmpty) extraPeople.trim(),
+    ].join(', ');
+    final propSummary = VisualProperty.toSearchableText(properties);
+
+    await db.update(
+      'note_images',
+      {
+        'caption': caption.trim(),
+        'media_kind': mediaKind,
+        'category': category.trim(),
+        'people': allPeople,
+        'objects': objects.trim(),
+        'actions': actions.trim(),
+        'object_properties': propSummary,
+        'properties_json': VisualProperty.encodeList(properties),
+        'contact_ids_json': jsonEncode(contactNoteIds),
+      },
+      where: 'id = ?',
+      whereArgs: [imageId],
+    );
+    final rows = await db.query('note_images', columns: ['note_id'], where: 'id = ?', whereArgs: [imageId], limit: 1);
+    if (rows.isNotEmpty) {
+      final nid = (rows.first['note_id'] as num).toInt();
+      await db.update('notes', {'updated_at': utcNowIso()}, where: 'id = ?', whereArgs: [nid]);
+    }
+  }
+
+  Future<void> replaceImageFile(int imageId, File newFile) async {
+    final db = await _db;
+    final rows = await db.query('note_images', columns: ['filename', 'note_id'], where: 'id = ?', whereArgs: [imageId], limit: 1);
+    if (rows.isEmpty) return;
+    final filename = (rows.first['filename'] as String?) ?? '';
+    final noteId = (rows.first['note_id'] as num).toInt();
+    if (filename.isEmpty) return;
+    final imagesDir = await _dbHelper.mediaDir('images');
+    final dest = File(p.join(imagesDir.path, filename));
+    await newFile.copy(dest.path);
+    await db.update('notes', {'updated_at': utcNowIso()}, where: 'id = ?', whereArgs: [noteId]);
+  }
+
+  Future<void> deleteImage(int imageId) async {
+    final db = await _db;
+    final rows = await db.query('note_images', columns: ['filename'], where: 'id = ?', whereArgs: [imageId], limit: 1);
+    await db.delete('note_images', where: 'id = ?', whereArgs: [imageId]);
+    if (rows.isNotEmpty) {
+      final fn = (rows.first['filename'] as String?) ?? '';
+      if (fn.isNotEmpty) {
+        final imagesDir = await _dbHelper.mediaDir('images');
+        final f = File(p.join(imagesDir.path, fn));
+        if (await f.exists()) {
+          try {
+            await f.delete();
+          } catch (_) {}
+        }
+      }
+    }
+  }
+
+  Future<List<String>> listImageCategories() async {
+    final db = await _db;
+    final rows = await db.rawQuery(
+      "SELECT DISTINCT TRIM(category) AS cat FROM note_images WHERE category IS NOT NULL AND TRIM(category) != '' ORDER BY cat ASC",
+    );
+    return rows.map((r) => (r['cat'] as String?) ?? '').where((e) => e.isNotEmpty).toList();
+  }
+
+  // ===========================================================================
+  // 3. CONTACTS LINKING FOR PHOTOS & VIDEO MEMORIES
+  // ===========================================================================
+
+  Future<List<ContactRefModel>> listContactsForLinking() async {
+    final db = await _db;
+    final rows = await db.rawQuery('''
+      SELECT cp.note_id,
+        COALESCE(NULLIF(TRIM(cp.full_name), ''), n.body) AS full_name,
+        cp.email,
+        COALESCE((SELECT p.phone_number FROM contact_phones p WHERE p.contact_id = cp.id ORDER BY p.sort_order, p.id LIMIT 1), '') AS phone
+      FROM contact_profiles cp
+      JOIN notes n ON n.id = cp.note_id
+      ORDER BY full_name COLLATE NOCASE ASC
+    ''');
+    return rows.map(ContactRefModel.fromMap).toList();
+  }
+
+  Future<ContactRefModel> createQuickContact({
+    required String fullName,
+    String phone = '',
+  }) async {
+    final cleanName = fullName.trim();
+    final cleanPhone = phone.trim();
+    final noteId = await createNote(
+      body: cleanPhone.isEmpty ? cleanName : '$cleanName — $cleanPhone',
+      noteType: 'contact',
+      profileData: {
+        'full_name': cleanName,
+        'phones': [
+          if (cleanPhone.isNotEmpty) {'label': 'Mobile', 'phone_number': cleanPhone},
+        ],
+      },
+    );
+    return ContactRefModel(noteId: noteId, fullName: cleanName, phone: cleanPhone);
+  }
+
+  Future<List<String>> _resolveContactNames(List<int> contactNoteIds) async {
+    if (contactNoteIds.isEmpty) return const [];
+    final db = await _db;
+    final placeholders = List.filled(contactNoteIds.length, '?').join(',');
+    final rows = await db.rawQuery(
+      'SELECT full_name FROM contact_profiles WHERE note_id IN ($placeholders)',
+      contactNoteIds,
+    );
+    return rows
+        .map((r) => (r['full_name'] as String?)?.trim() ?? '')
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+
+  // ===========================================================================
+  // 4. RADIO AUDIO TIMESTAMP MARKERS (Second-by-Second Comments)
+  // ===========================================================================
+
+  Future<List<AudioMarkerModel>> listAudioMarkers(int audioId) async {
+    final db = await _db;
+    final rows = await db.query(
+      'audio_markers',
+      where: 'audio_id = ?',
+      whereArgs: [audioId],
+      orderBy: 'position_ms ASC, id ASC',
+    );
+    return rows.map(AudioMarkerModel.fromMap).toList();
+  }
+
+  Future<AudioMarkerModel> addAudioMarker({
+    required int audioId,
+    required int positionMs,
+    required String comment,
+  }) async {
+    final db = await _db;
+    final now = utcNowIso();
+    final suuid = _uuid.v4();
+    final safePos = positionMs < 0 ? 0 : positionMs;
+    final id = await db.insert('audio_markers', {
+      'audio_id': audioId,
+      'position_ms': safePos,
+      'comment': comment.trim(),
+      'created_at': now,
+      'updated_at': now,
+      'sync_uuid': suuid,
+    });
+    return AudioMarkerModel(
+      id: id,
+      syncUuid: suuid,
+      audioId: audioId,
+      positionMs: safePos,
+      comment: comment.trim(),
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  Future<void> updateAudioMarker(
+    int markerId, {
+    int? positionMs,
+    String? comment,
+  }) async {
+    final db = await _db;
+    final values = <String, Object?>{'updated_at': utcNowIso()};
+    if (positionMs != null) values['position_ms'] = positionMs < 0 ? 0 : positionMs;
+    if (comment != null) values['comment'] = comment.trim();
+    await db.update('audio_markers', values, where: 'id = ?', whereArgs: [markerId]);
+  }
+
+  Future<void> deleteAudioMarker(int markerId) async {
+    final db = await _db;
+    await db.delete('audio_markers', where: 'id = ?', whereArgs: [markerId]);
   }
 }

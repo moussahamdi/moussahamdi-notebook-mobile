@@ -1,3 +1,63 @@
+import 'dart:convert';
+
+class VisualProperty {
+  final String key;
+  final String value;
+
+  const VisualProperty({required this.key, required this.value});
+
+  Map<String, String> toJson() => {'key': key.trim(), 'value': value.trim()};
+
+  factory VisualProperty.fromJson(Map<String, dynamic> m) {
+    return VisualProperty(
+      key: (m['key'] ?? '').toString().trim(),
+      value: (m['value'] ?? '').toString().trim(),
+    );
+  }
+
+  static List<VisualProperty> parseList(String? rawJson) {
+    if (rawJson == null || rawJson.trim().isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(rawJson);
+      if (decoded is! List) return const [];
+      return decoded
+          .whereType<Map>()
+          .map((e) => VisualProperty.fromJson(Map<String, dynamic>.from(e)))
+          .where((p) => p.key.isNotEmpty || p.value.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static String encodeList(List<VisualProperty> props) {
+    return jsonEncode(
+      props
+          .where((p) => p.key.trim().isNotEmpty || p.value.trim().isNotEmpty)
+          .map((p) => p.toJson())
+          .toList(),
+    );
+  }
+
+  static String toSearchableText(List<VisualProperty> props) {
+    return props
+        .where((p) => p.key.trim().isNotEmpty || p.value.trim().isNotEmpty)
+        .map((p) => p.key.trim().isEmpty ? p.value.trim() : '${p.key.trim()}: ${p.value.trim()}')
+        .join(' | ');
+  }
+}
+
+List<int> _parseIntListJson(String? rawJson) {
+  if (rawJson == null || rawJson.trim().isEmpty) return const [];
+  try {
+    final decoded = jsonDecode(rawJson);
+    if (decoded is! List) return const [];
+    return decoded.whereType<num>().map((e) => e.toInt()).toList();
+  } catch (_) {
+    return const [];
+  }
+}
+
 class SectionModel {
   final int id;
   final String syncUuid;
@@ -145,6 +205,15 @@ class NoteImageModel {
   final int noteId;
   final String filename;
   final String caption;
+  final String people;
+  final String objects;
+  final String actions;
+  final String objectProperties;
+  final String mediaKind; // 'photo', 'document', 'handwritten'
+  final String category;
+  final List<VisualProperty> properties;
+  final List<int> contactIds;
+  final String? noteBody;
   final int sortOrder;
   final String createdAt;
 
@@ -154,6 +223,15 @@ class NoteImageModel {
     required this.noteId,
     required this.filename,
     this.caption = '',
+    this.people = '',
+    this.objects = '',
+    this.actions = '',
+    this.objectProperties = '',
+    this.mediaKind = 'photo',
+    this.category = '',
+    this.properties = const [],
+    this.contactIds = const [],
+    this.noteBody,
     this.sortOrder = 0,
     required this.createdAt,
   });
@@ -165,8 +243,151 @@ class NoteImageModel {
       noteId: (m['note_id'] as num).toInt(),
       filename: (m['filename'] as String?) ?? '',
       caption: (m['caption'] as String?) ?? '',
+      people: (m['people'] as String?) ?? '',
+      objects: (m['objects'] as String?) ?? '',
+      actions: (m['actions'] as String?) ?? '',
+      objectProperties: (m['object_properties'] as String?) ?? '',
+      mediaKind: ((m['media_kind'] as String?) ?? 'photo').trim().isEmpty
+          ? 'photo'
+          : (m['media_kind'] as String).trim(),
+      category: (m['category'] as String?) ?? '',
+      properties: VisualProperty.parseList(m['properties_json'] as String?),
+      contactIds: _parseIntListJson(m['contact_ids_json'] as String?),
+      noteBody: m['note_body'] as String?,
       sortOrder: (m['sort_order'] as num?)?.toInt() ?? 0,
       createdAt: (m['created_at'] as String?) ?? '',
+    );
+  }
+}
+
+class VideoReelModel {
+  final int id;
+  final String syncUuid;
+  final int? noteId;
+  final String filename;
+  final String caption;
+  final String category;
+  final int durationMs;
+  final String people;
+  final String objects;
+  final String actions;
+  final String objectProperties;
+  final List<VisualProperty> properties;
+  final List<int> contactIds;
+  final int totalLikes;
+  final int totalViews;
+  final bool likedToday;
+  final int viewsToday;
+  final String createdAt;
+  final String updatedAt;
+
+  const VideoReelModel({
+    required this.id,
+    required this.syncUuid,
+    this.noteId,
+    required this.filename,
+    this.caption = '',
+    this.category = 'general',
+    this.durationMs = 8000,
+    this.people = '',
+    this.objects = '',
+    this.actions = '',
+    this.objectProperties = '',
+    this.properties = const [],
+    this.contactIds = const [],
+    this.totalLikes = 0,
+    this.totalViews = 0,
+    this.likedToday = false,
+    this.viewsToday = 0,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  factory VideoReelModel.fromMap(Map<String, Object?> m) {
+    return VideoReelModel(
+      id: (m['id'] as num).toInt(),
+      syncUuid: (m['sync_uuid'] as String?) ?? '',
+      noteId: (m['note_id'] as num?)?.toInt(),
+      filename: (m['filename'] as String?) ?? '',
+      caption: (m['caption'] as String?) ?? '',
+      category: ((m['category'] as String?) ?? 'general').trim(),
+      durationMs: (m['duration_ms'] as num?)?.toInt() ?? 8000,
+      people: (m['people'] as String?) ?? '',
+      objects: (m['objects'] as String?) ?? '',
+      actions: (m['actions'] as String?) ?? '',
+      objectProperties: (m['object_properties'] as String?) ?? '',
+      properties: VisualProperty.parseList(m['properties_json'] as String?),
+      contactIds: _parseIntListJson(m['contact_ids_json'] as String?),
+      totalLikes: (m['total_likes'] as num?)?.toInt() ?? 0,
+      totalViews: (m['total_views'] as num?)?.toInt() ?? 0,
+      likedToday: ((m['liked_today'] as num?)?.toInt() ?? 0) > 0,
+      viewsToday: (m['views_today'] as num?)?.toInt() ?? 0,
+      createdAt: (m['created_at'] as String?) ?? '',
+      updatedAt: (m['updated_at'] as String?) ?? '',
+    );
+  }
+}
+
+class AudioMarkerModel {
+  final int id;
+  final String syncUuid;
+  final int audioId;
+  final int positionMs;
+  final String comment;
+  final String createdAt;
+  final String updatedAt;
+
+  const AudioMarkerModel({
+    required this.id,
+    required this.syncUuid,
+    required this.audioId,
+    required this.positionMs,
+    required this.comment,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  int get positionSeconds => (positionMs / 1000).floor();
+
+  String get formattedTimestamp {
+    final totalSec = positionSeconds;
+    final mins = (totalSec ~/ 60).toString().padLeft(2, '0');
+    final secs = (totalSec % 60).toString().padLeft(2, '0');
+    return '$mins:$secs';
+  }
+
+  factory AudioMarkerModel.fromMap(Map<String, Object?> m) {
+    return AudioMarkerModel(
+      id: (m['id'] as num).toInt(),
+      syncUuid: (m['sync_uuid'] as String?) ?? '',
+      audioId: (m['audio_id'] as num).toInt(),
+      positionMs: (m['position_ms'] as num?)?.toInt() ?? 0,
+      comment: (m['comment'] as String?) ?? '',
+      createdAt: (m['created_at'] as String?) ?? '',
+      updatedAt: (m['updated_at'] as String?) ?? '',
+    );
+  }
+}
+
+class ContactRefModel {
+  final int noteId;
+  final String fullName;
+  final String phone;
+  final String email;
+
+  const ContactRefModel({
+    required this.noteId,
+    required this.fullName,
+    this.phone = '',
+    this.email = '',
+  });
+
+  factory ContactRefModel.fromMap(Map<String, Object?> m) {
+    return ContactRefModel(
+      noteId: (m['note_id'] as num).toInt(),
+      fullName: (m['full_name'] as String?) ?? '',
+      phone: (m['phone'] as String?) ?? '',
+      email: (m['email'] as String?) ?? '',
     );
   }
 }

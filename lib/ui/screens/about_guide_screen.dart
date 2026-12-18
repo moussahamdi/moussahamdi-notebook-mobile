@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n.dart';
 
-/// About, Program Info & Built-in User Guide screen for MOUSSAHAMDI Notebook Mobile 1.0.0.
+/// About, Program Info & Built-in User Guide screen for MOUSSAHAMDI Notebook Mobile 1.2.0.
 /// Prominently credits the author Moussa Hamdi and official website https://www.moussahamdi.com
 /// across About, Program Information, and the User Guide.
 class AboutGuideScreen extends StatelessWidget {
@@ -11,7 +11,7 @@ class AboutGuideScreen extends StatelessWidget {
 
   const AboutGuideScreen({super.key, required this.i18n});
 
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.2.0';
   static const String authorName = 'Moussa Hamdi';
   static const String websiteUrl = 'https://www.moussahamdi.com';
   static const String websiteDisplay = 'www.moussahamdi.com';

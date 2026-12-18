@@ -133,7 +133,7 @@ class WirelessShareService {
             'platform': 'mobile',
             'port': _boundPort,
             'pin_required': _pin.isNotEmpty,
-            'version': '1.0.0',
+            'version': '1.2.0',
           }));
 
       sock.listen((event) {
@@ -205,7 +205,7 @@ class WirelessShareService {
             'platform': 'mobile',
             'port': _boundPort,
             'pin_required': _pin.isNotEmpty,
-            'version': '1.0.0',
+            'version': '1.2.0',
           }));
         await req.response.close();
         return;

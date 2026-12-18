@@ -9,10 +9,12 @@ import '../../core/database_helper.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/voice_icons.dart';
+import '../../models/notebook_models.dart';
 import '../../services/domain_services.dart';
 import '../../services/notebook_repository.dart';
 import 'about_guide_screen.dart';
 import 'note_detail_screen.dart';
+import 'usb_sync_screen.dart';
 
 /// Complete Desktop Tools Hub: Audio Radio Player, Currency Engine, Universal Unit Converter,
 /// Statistics Dashboard, Image Visual Search, JSON/CSV Export, 12 Themes & 6 Languages.
@@ -23,6 +25,7 @@ class ToolsHubScreen extends StatefulWidget {
   final ValueChanged<String> onSelectScheme;
   final VoidCallback onToggleDark;
   final ValueChanged<String> onSelectLanguage;
+  final VoidCallback? onDataChanged;
 
   const ToolsHubScreen({
     super.key,
@@ -32,6 +35,7 @@ class ToolsHubScreen extends StatefulWidget {
     required this.onSelectScheme,
     required this.onToggleDark,
     required this.onSelectLanguage,
+    this.onDataChanged,
   });
 
   @override
@@ -47,6 +51,33 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
     final cs = Theme.of(context).colorScheme;
 
     final tools = <(IconData, String, String, VoidCallback)>[
+      (
+        Icons.usb_rounded,
+        i18n.t('usb_sync'),
+        i18n.isAr
+            ? 'مزامنة USB المباشرة والتبادل اللاسلكي عبر Wi-Fi بين الجوالات والكمبيوتر'
+            : 'Bidirectional USB Sync & Wireless Wi-Fi note exchange',
+        () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => Scaffold(
+                  appBar: AppBar(title: Text('📡 ${i18n.t('usb_sync')}')),
+                  body: UsbSyncScreen(
+                    i18n: i18n,
+                    onDataChanged: widget.onDataChanged ?? () {},
+                  ),
+                ),
+              ),
+            ),
+      ),
+      (
+        Icons.image_search,
+        i18n.isAr ? 'البحث بالخصائص البصرية (صور وفيديو)' : 'Visual Property Search (Photos & Reels)',
+        i18n.isAr
+            ? 'ابحث بلون الزهرة أو السجادة أو الحائط أو الأشخاص في الصور والريلز معاً'
+            : 'Search flower/carpet/wall colors & linked contacts across Photos & Reels',
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => _ImageSearchScreen(i18n: i18n))),
+      ),
       (
         Icons.radio,
         i18n.t('radio_player'),
@@ -68,14 +99,10 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       (
         Icons.bar_chart,
         i18n.t('statistics'),
-        i18n.isAr ? 'توزيع الملاحظات على الأنواع الـ 13 والأقسام والوسائط' : 'Breakdown across 13 note types & media',
+        i18n.isAr
+            ? 'إحصائيات الريلز والمستندات والملاحظات الصوتية والأنواع الـ 13'
+            : 'Breakdown across Reels, Documents, Markers & 13 note types',
         () => Navigator.push(context, MaterialPageRoute(builder: (_) => _StatisticsScreen(i18n: i18n))),
-      ),
-      (
-        Icons.image_search,
-        i18n.t('image_search'),
-        i18n.isAr ? 'البحث في وصف الصور والأشخاص والأشياء والأفعال' : 'Search image captions, people, objects, actions',
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => _ImageSearchScreen(i18n: i18n))),
       ),
       (
         Icons.file_download_outlined,
@@ -94,7 +121,7 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
-        // 12 Themes selector card
+        // 4 Themes selector card (White | Warm Red | Antique Paper Brown | Black)
         Card(
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -105,11 +132,9 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                   children: [
                     Icon(Icons.palette_outlined, color: cs.primary),
                     const SizedBox(width: 8),
-                    Text(i18n.t('appearance'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                    const Spacer(),
-                    IconButton(
-                      onPressed: widget.onToggleDark,
-                      icon: Icon(widget.isDark ? Icons.light_mode : Icons.dark_mode),
+                    Text(
+                      i18n.isAr ? 'التنسيقات الأربعة' : '4 Themes',
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                     ),
                   ],
                 ),
@@ -120,6 +145,15 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                   children: [
                     for (final s in AppThemePalette.supportedSchemes)
                       ChoiceChip(
+                        avatar: Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: AppThemePalette.swatchColor(s),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.grey),
+                          ),
+                        ),
                         label: Text(AppThemePalette.labelFor(s, i18n.lang)),
                         selected: widget.currentScheme == s,
                         onSelected: (_) => widget.onSelectScheme(s),
@@ -616,6 +650,12 @@ class _StatisticsScreenState extends State<_StatisticsScreen> {
             spacing: 10,
             runSpacing: 10,
             children: [
+              Chip(label: Text('🎬 ${widget.i18n.t('reels_tab')}: ${_stats['reels'] ?? 0}')),
+              Chip(label: Text('❤️ ${widget.i18n.isAr ? 'إعجابات الريلز' : 'Reel Likes'}: ${_stats['reel_likes'] ?? 0}')),
+              Chip(label: Text('👁️ ${widget.i18n.isAr ? 'مشاهدات الريلز' : 'Reel Views'}: ${_stats['reel_views'] ?? 0}')),
+              Chip(label: Text('📄 ${widget.i18n.isAr ? 'مستندات' : 'Documents'}: ${_stats['documents'] ?? 0}')),
+              Chip(label: Text('✍️ ${widget.i18n.isAr ? 'ملاحظات يدوية' : 'Handwritten'}: ${_stats['handwritten'] ?? 0}')),
+              Chip(label: Text('📌 ${widget.i18n.isAr ? 'علامات الراديو' : 'Audio Markers'}: ${_stats['audio_markers'] ?? 0}')),
               Chip(label: Text('📝 ${widget.i18n.t('notes')}: ${_stats['notes'] ?? 0}')),
               Chip(label: Text('📁 ${widget.i18n.t('sections')}: ${_stats['sections'] ?? 0}')),
               Chip(label: Text('💬 ${widget.i18n.t('comments')}: ${_stats['comments'] ?? 0}')),
@@ -666,7 +706,8 @@ class _ImageSearchScreen extends StatefulWidget {
 class _ImageSearchScreenState extends State<_ImageSearchScreen> {
   final _repo = NotebookRepository();
   final _ctrl = TextEditingController();
-  List<Map<String, Object?>> _rows = [];
+  List<NoteImageModel> _images = [];
+  List<VideoReelModel> _reels = [];
   Directory? _dataDir;
 
   @override
@@ -683,19 +724,24 @@ class _ImageSearchScreenState extends State<_ImageSearchScreen> {
 
   Future<void> _search() async {
     final d = await DatabaseHelper.instance.dataDir;
-    final r = await _repo.searchImages(_ctrl.text);
+    final imgs = await _repo.listAlbumImages(query: _ctrl.text, limit: 100);
+    final reels = await _repo.listReels(query: _ctrl.text, limit: 100);
     if (mounted) {
       setState(() {
         _dataDir = d;
-        _rows = r;
+        _images = imgs;
+        _reels = reels;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isAr = widget.i18n.isAr;
     return Scaffold(
-      appBar: AppBar(title: Text('🖼️ ${widget.i18n.t('image_search')}')),
+      appBar: AppBar(
+        title: Text(isAr ? '🎨 البحث بالخصائص (صور وفيديو)' : '🎨 Visual Search (Photos & Reels)'),
+      ),
       body: Column(
         children: [
           Padding(
@@ -705,38 +751,93 @@ class _ImageSearchScreenState extends State<_ImageSearchScreen> {
               onChanged: (_) => _search(),
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: widget.i18n.isAr ? 'ابحث في وصف الصور أو الأشخاص أو الأشياء...' : 'Search captions, people, objects...',
+                hintText: isAr
+                    ? 'مثال: لون الزهرة، لون السجادة، لون الحائط، اسم شخص...'
+                    : 'e.g. flower color, carpet color, wall color, person...',
               ),
             ),
           ),
           Expanded(
-            child: _rows.isEmpty
-                ? Center(child: Text(widget.i18n.isAr ? 'لا توجد صور مطابقة' : 'No matching images'))
-                : ListView.builder(
-                    itemCount: _rows.length,
-                    itemBuilder: (_, idx) {
-                      final r = _rows[idx];
-                      final file = _dataDir != null ? File(p.join(_dataDir!.path, 'images', '${r['filename']}')) : null;
-                      return ListTile(
-                        leading: file != null && file.existsSync()
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.file(file, width: 52, height: 52, fit: BoxFit.cover),
-                              )
-                            : const Icon(Icons.image_outlined, size: 42),
-                        title: Text('${r['caption'] ?? r['filename']}'),
-                        subtitle: Text('${r['note_body'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => NoteDetailScreen(
-                              i18n: widget.i18n,
-                              noteId: (r['note_id'] as num).toInt(),
-                            ),
+            child: (_images.isEmpty && _reels.isEmpty)
+                ? Center(child: Text(isAr ? 'لا توجد صور أو فيديوهات مطابقة' : 'No matching photos or reels'))
+                : ListView(
+                    children: [
+                      if (_reels.isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                          child: Text(
+                            isAr ? '🎬 مقاطع الريلز (${_reels.length})' : '🎬 Video Reels (${_reels.length})',
+                            style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                         ),
-                      );
-                    },
+                        for (final r in _reels)
+                          ListTile(
+                            leading: const CircleAvatar(child: Icon(Icons.videocam)),
+                            title: Text(r.caption.isEmpty ? r.filename : r.caption),
+                            subtitle: Text(
+                              [
+                                if (r.objectProperties.isNotEmpty) '🎨 ${r.objectProperties}',
+                                if (r.people.isNotEmpty) '👤 ${r.people}',
+                              ].join(' • '),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            onTap: r.noteId == null
+                                ? null
+                                : () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => NoteDetailScreen(
+                                          i18n: widget.i18n,
+                                          noteId: r.noteId!,
+                                        ),
+                                      ),
+                                    ),
+                          ),
+                      ],
+                      if (_images.isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                          child: Text(
+                            isAr ? '🖼️ الصور والمستندات (${_images.length})' : '🖼️ Photos & Documents (${_images.length})',
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        for (final img in _images)
+                          Builder(builder: (_) {
+                            final file = _dataDir != null
+                                ? File(p.join(_dataDir!.path, 'images', img.filename))
+                                : null;
+                            return ListTile(
+                              leading: file != null && file.existsSync()
+                                  ? ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Image.file(file, width: 52, height: 52, fit: BoxFit.cover),
+                                    )
+                                  : const Icon(Icons.image_outlined, size: 42),
+                              title: Text(img.caption.isEmpty ? img.filename : img.caption),
+                              subtitle: Text(
+                                [
+                                  if (img.category.isNotEmpty) '📂 ${img.category}',
+                                  if (img.objectProperties.isNotEmpty) '🎨 ${img.objectProperties}',
+                                  if (img.people.isNotEmpty) '👤 ${img.people}',
+                                ].join(' • '),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => NoteDetailScreen(
+                                    i18n: widget.i18n,
+                                    noteId: img.noteId,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                      ],
+                    ],
                   ),
           ),
         ],

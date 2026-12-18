@@ -1,4 +1,4 @@
-# دليل الاستخدام ومعلومات البرنامج — MOUSSAHAMDI Notebook Mobile 1.0.0
+# دليل الاستخدام ومعلومات البرنامج — MOUSSAHAMDI Notebook Mobile 1.2.0
 **المطوّر:** موسى حمدي (Moussa Hamdi)  
 **الموقع الشخصي الرسمي:** <https://www.moussahamdi.com>  
 **الترخيص:** MIT License — مجاني ومفتوح المصدر بالكامل (هدية للعالم)
@@ -6,7 +6,7 @@
 ---
 
 ## أولاً: معلومات عن البرنامج
-**MOUSSAHAMDI Notebook Mobile 1.0.0** تطبيق مفكرة ميدانية وشخصية مجاني ومفتوح المصدر يعمل **بدون إنترنت بالكامل**، متوافق 100% مع برنامج سطح المكتب **MOUSSAHAMDI Notebook 1.6.5 Gold**.
+**MOUSSAHAMDI Notebook Mobile 1.2.0** تطبيق مفكرة ميدانية وشخصية مجاني ومفتوح المصدر يعمل **بدون إنترنت بالكامل**، متوافق 100% مع برنامج سطح المكتب **MOUSSAHAMDI Notebook 1.6.5 Gold**.
 
 - **الموقع الرسمي للتحميل والتحديثات:** <https://www.moussahamdi.com>
 - **الأنظمة المدعومة:** Android و HarmonyOS (ملف APK مباشر) و iOS للآيفون والآيباد (ملف IPA أو البناء عبر Xcode).

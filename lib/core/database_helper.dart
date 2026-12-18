@@ -24,12 +24,15 @@ class DatabaseHelper {
     'audio_attachments',
     'favorite_lists',
     'bio_templates',
+    'video_reels',
+    'audio_markers',
   ];
 
   static const List<String> mediaFolders = [
     'images',
     'covers',
     'audio',
+    'videos',
     'map_tiles',
   ];
 
@@ -137,6 +140,10 @@ class DatabaseHelper {
         objects VARCHAR(300) DEFAULT '',
         actions VARCHAR(300) DEFAULT '',
         object_properties VARCHAR(300) DEFAULT '',
+        media_kind VARCHAR(32) DEFAULT 'photo',
+        category VARCHAR(120) DEFAULT '',
+        properties_json TEXT DEFAULT '[]',
+        contact_ids_json TEXT DEFAULT '[]',
         sort_order INTEGER DEFAULT 0,
         created_at TEXT NOT NULL,
         sync_uuid VARCHAR(36)
@@ -443,9 +450,92 @@ class DatabaseHelper {
     for (final sql in statements) {
       await db.execute(sql);
     }
+    await _ensureSuperAppTables(db);
+  }
+
+  Future<void> _ensureSuperAppTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS video_reels (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        note_id INTEGER REFERENCES notes(id) ON DELETE SET NULL,
+        filename VARCHAR(260) NOT NULL,
+        caption TEXT DEFAULT '',
+        category VARCHAR(120) DEFAULT 'general',
+        duration_ms INTEGER DEFAULT 8000,
+        people VARCHAR(400) DEFAULT '',
+        objects VARCHAR(400) DEFAULT '',
+        actions VARCHAR(400) DEFAULT '',
+        object_properties TEXT DEFAULT '',
+        properties_json TEXT DEFAULT '[]',
+        contact_ids_json TEXT DEFAULT '[]',
+        total_likes INTEGER DEFAULT 0,
+        total_views INTEGER DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        sync_uuid VARCHAR(36)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS reel_daily_likes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        reel_id INTEGER NOT NULL REFERENCES video_reels(id) ON DELETE CASCADE,
+        like_date VARCHAR(16) NOT NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE(reel_id, like_date)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS reel_daily_views (
+        reel_id INTEGER NOT NULL REFERENCES video_reels(id) ON DELETE CASCADE,
+        view_date VARCHAR(16) NOT NULL,
+        view_count INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY(reel_id, view_date)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS audio_markers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        audio_id INTEGER NOT NULL REFERENCES audio_attachments(id) ON DELETE CASCADE,
+        position_ms INTEGER NOT NULL DEFAULT 0,
+        comment TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        sync_uuid VARCHAR(36)
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS ix_reels_created ON video_reels (created_at DESC, id DESC)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS ix_reel_likes_reel_date ON reel_daily_likes (reel_id, like_date)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS ix_reel_views_reel_date ON reel_daily_views (reel_id, view_date)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS ix_audio_markers_audio ON audio_markers (audio_id, position_ms ASC, id ASC)',
+    );
+
+    // Upgrade note_images safely for existing installations
+    final imgCols = await db.rawQuery('PRAGMA table_info(note_images)');
+    final imgColNames = imgCols.map((r) => r['name'] as String).toSet();
+    if (!imgColNames.contains('media_kind')) {
+      await db.execute("ALTER TABLE note_images ADD COLUMN media_kind VARCHAR(32) DEFAULT 'photo'");
+    }
+    if (!imgColNames.contains('category')) {
+      await db.execute("ALTER TABLE note_images ADD COLUMN category VARCHAR(120) DEFAULT ''");
+    }
+    if (!imgColNames.contains('properties_json')) {
+      await db.execute("ALTER TABLE note_images ADD COLUMN properties_json TEXT DEFAULT '[]'");
+    }
+    if (!imgColNames.contains('contact_ids_json')) {
+      await db.execute("ALTER TABLE note_images ADD COLUMN contact_ids_json TEXT DEFAULT '[]'");
+    }
   }
 
   Future<void> _ensureSyncSchema(Database db) async {
+    await _ensureSuperAppTables(db);
     await db.execute('''
       CREATE TABLE IF NOT EXISTS sync_tombstones (
         entity_table TEXT NOT NULL,

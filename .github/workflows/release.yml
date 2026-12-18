@@ -98,20 +98,22 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: MOUSSAHAMDI Notebook Mobile 1.0.0 (Android & iOS)
+          name: MOUSSAHAMDI Notebook Mobile 1.2.0 (Android & iOS)
           body: |
-            ## MOUSSAHAMDI Notebook Mobile 1.0.0 — Free & Open Source (MIT License)
+            ## MOUSSAHAMDI Notebook Mobile 1.2.0 — Free & Open Source (MIT License)
             > **هدية مجانية ومفتوحة المصدر للعالم — بدون متاجر، بدون إعلانات، بدون اشتراكات، بدون إنترنت.**
             > Official Website: https://www.moussahamdi.com
 
-            ### Key Highlights
-            - **🎙️ Voice-First Accessibility**: Opens directly on Voice Notes with a huge 1-tap record button and **56 random visual picture icons** so users who cannot read or write can find and play recordings effortlessly.
-            - **🌍 10 Languages**: Arabic (RTL), English, French, Spanish, German, Italian, Chinese, Japanese, Russian, Turkish.
-            - **📡 Offline Wireless Exchange & Sync**: Send notes or run full two-way sync over local Wi-Fi/Hotspot (Phone ⇄ Phone / iPad / Tablet ⇄ Desktop PC 1.6.5 Gold).
-            - **📚 13 Specialized Note Types & Built-In Field Tools**: 100% SQLite parity with **MOUSSAHAMDI Notebook Desktop 1.6.5 Gold**.
+            ### Key Highlights in 1.2.0
+            - **🎬 8-Second Video Reels (Default Launch Screen)**: TikTok-style vertical video notes with cumulative likes capped at **1 like/day**, **max 5 counted views/day**, searchable visual properties (carpet/wall color), and linked memory contacts.
+            - **📷 Photo Album & Offline Student Document Scanner**: Convert camera captures into clean documents or categorized handwritten notes with visual attributes (e.g., flower color) and contact tagging.
+            - **📝 Written Notes (Center Tab) & 13 Specialized Note Types**: Forum-style workspace with 100% SQLite parity with **MOUSSAHAMDI Notebook Desktop 1.8.5 Gold**.
+            - **📻 Radio with Second-by-Second Timestamp Markers**: Record voice notes and attach comments to exact seconds with 1-tap seek.
+            - **🌈 New 7-Spectrum White Identity, 4 Eye-Comfort Themes & 10 Languages**: Exact original emblem on white with 7 spectrum colors, 4 themes (`white`, warm `red`, antique aged-paper `brown`, `black`), 10 languages, offline USB & Wi-Fi sync, and **Zero GMS** native support for **Huawei AppGallery / HarmonyOS**.
+            - **🔒 Privacy Policy**: https://www.moussahamdi.com/privacy-policy.html
 
             ### Official Downloads
-            - **Android & HarmonyOS**: `MOUSSAHAMDI-Notebook-Mobile-Universal.apk` — Direct install without any app store.
+            - **Android & Huawei AppGallery / HarmonyOS**: `MOUSSAHAMDI-Notebook-Mobile-Universal.apk` — Zero GMS, works on all Android & Huawei devices.
             - **iOS (iPhone & iPad, iOS 15+)**: `MOUSSAHAMDI-Notebook-Mobile-iOS-Unsigned.ipa` — Install via **AltStore**, **SideStore**, **Sideloadly**, or build & sign directly from source in **Xcode**.
             - **Integrity**: Verify checksums against `SHA256SUMS.txt`.
           files: all-releases/*

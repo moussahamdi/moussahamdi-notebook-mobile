@@ -21,9 +21,10 @@ class MoussaHamdiNotebookApp extends StatefulWidget {
 
 class _MoussaHamdiNotebookAppState extends State<MoussaHamdiNotebookApp> {
   final _repo = NotebookRepository();
-  bool _isDark = false;
-  String _scheme = 'emerald';
+  String _scheme = 'white';
   String _lang = 'ar';
+
+  bool get _isDark => _scheme == 'black';
 
   @override
   void initState() {
@@ -33,24 +34,24 @@ class _MoussaHamdiNotebookAppState extends State<MoussaHamdiNotebookApp> {
 
   Future<void> _loadPrefs() async {
     final theme = await _repo.getSetting('theme', fallback: 'light');
-    final scheme = await _repo.getSetting('color_scheme', fallback: 'emerald');
+    final rawScheme = await _repo.getSetting('color_scheme', fallback: 'white');
     final lang = await _repo.getSetting('lang', fallback: 'ar');
     if (!mounted) return;
     setState(() {
-      _isDark = theme == 'dark';
-      _scheme = AppThemePalette.supportedSchemes.contains(scheme) ? scheme : 'emerald';
+      _scheme = AppThemePalette.normalizeScheme(rawScheme, fallbackDark: theme == 'dark');
       _lang = AppI18n.supportedLanguages.contains(lang) ? lang : 'ar';
     });
   }
 
   void _setScheme(String s) {
-    setState(() => _scheme = s);
-    _repo.setSetting('color_scheme', s);
+    final norm = AppThemePalette.normalizeScheme(s);
+    setState(() => _scheme = norm);
+    _repo.setSetting('color_scheme', norm);
+    _repo.setSetting('theme', norm == 'black' ? 'dark' : 'light');
   }
 
   void _toggleTheme() {
-    setState(() => _isDark = !_isDark);
-    _repo.setSetting('theme', _isDark ? 'dark' : 'light');
+    _setScheme(_isDark ? 'white' : 'black');
   }
 
   void _setLang(String l) {
@@ -81,8 +82,8 @@ class _MoussaHamdiNotebookAppState extends State<MoussaHamdiNotebookApp> {
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ],
-      theme: AppThemePalette.resolve(_scheme, false).toThemeData(),
-      darkTheme: AppThemePalette.resolve(_scheme, true).toThemeData(),
+      theme: AppThemePalette.resolve(_scheme).toThemeData(),
+      darkTheme: AppThemePalette.blackTheme.toThemeData(),
       themeMode: _isDark ? ThemeMode.dark : ThemeMode.light,
       home: HomeShell(
         i18n: i18n,
