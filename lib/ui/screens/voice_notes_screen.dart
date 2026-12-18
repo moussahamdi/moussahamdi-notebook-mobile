@@ -654,7 +654,10 @@ class _VoiceNotesScreenState extends State<VoiceNotesScreen> {
                                 backgroundColor: _recording ? cs.error : cs.primary,
                                 foregroundColor: _recording ? cs.onError : cs.onPrimary,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                                textStyle: Theme.of(context)
+                                    .textTheme
+                                    .labelLarge
+                                    ?.copyWith(fontSize: 16, fontWeight: FontWeight.w800),
                               ),
                               onPressed: _toggleRecord,
                               icon: Icon(_recording ? Icons.stop_circle : Icons.mic, size: 30),

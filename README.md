@@ -29,31 +29,36 @@
 
 ---
 
-## 📱 لقطات حقيقية من تطبيق الموبايل | Real App Screenshots
+## 📱 لقطات حقيقية من تطبيق الموبايل 1.2.0 | Real App Screenshots (All 10 Languages & 4 Themes)
 
-### الملاحظات الصوتية كأول خيار (56 أيقونة عشوائية) وقائمة الملاحظات | Voice-First Home & Notes List
-| الملاحظات الصوتية بالأيقونات العشوائية الضخمة | قائمة الملاحظات وتصفية الصوتيات والبحث الفوري |
+### 1. مقاطع الريلز 8 ثوانٍ (الشاشة الأولى) و2. ألبوم الصور وماسح المستندات | 8s Reels & Student Document Scanner
+| 1. الريلز (8 ثوانٍ — إعجاب يومي ومشاهدات وخصائص وذكريات) | 2. ألبوم الصور وماسح المستندات (البني ورق قديم) |
 | :---: | :---: |
-| <img src="docs/screenshots/01_voice_first_home.jpg" alt="Voice-First Home with Random Picture Icons" width="290" /> | <img src="docs/screenshots/02_notes_list.jpg" alt="Notes List with Voice Filter and Instant Search" width="290" /> |
+| <img src="docs/screenshots/01_reels_8s_home.jpg" alt="8-Second Video Reels Home Screen" width="290" /> | <img src="docs/screenshots/02_photo_album_scanner.jpg" alt="Photo Album & Student Document Scanner — Antique Brown Theme" width="290" /> |
 
-### التبادل والمزامنة اللاسلكية بدون إنترنت وقائمة اللغات الـ 10 | Wireless Exchange & 10 Languages
-| التبادل والمزامنة اللاسلكية (Wi-Fi / Hotspot) | قائمة اللغات العالمية الـ 10 (RTL/LTR) |
+### 3. الملاحظات الكتابية (الأيقونة الوسطى ★) و4. الراديو بعلامات الثواني | Written Notes Center Tab & Timestamped Radio
+| 3. الملاحظات الكتابية (الأيقونة الوسطى — الأبيض) | 4. الراديو وعلامات الثواني والتعليقات (الأسود) |
 | :---: | :---: |
-| <img src="docs/screenshots/05_wireless_exchange_sync.jpg" alt="Offline Wireless Note Exchange and Two-Way Sync" width="290" /> | <img src="docs/screenshots/06_ten_languages_menu.jpg" alt="10 Built-in Languages Menu" width="290" /> |
+| <img src="docs/screenshots/03_written_notes_center.jpg" alt="Written Notes Middle Tab — White Theme" width="290" /> | <img src="docs/screenshots/04_radio_timestamp_markers.jpg" alt="Radio with Second-by-Second Timestamp Markers — Black Theme" width="290" /> |
 
-### 13 نوعاً من الملاحظات ومحرر العدادات والصوتيات | 13 Specialized Note Types & Meter Editor
-| اختيار نوع الملاحظة (13 نوعاً + صوت سريع) | محرر ملاحظة جديدة (عدّادات + صوت + وسوم) |
+### 5. الأدوات والتنسيقات الأربعة واللغات الـ 10 وحول البرنامج | Tools, 4 Eye-Comfort Themes, 10 Languages & About
+| 5. الأدوات، 4 تنسيقات لراحة العين، و10 لغات (الأحمر الدافئ) | حول البرنامج 1.2.0 بالهوية البصرية الجديدة |
 | :---: | :---: |
-| <img src="docs/screenshots/03_note_types_13.jpg" alt="13 Specialized Note Types Picker" width="290" /> | <img src="docs/screenshots/04_note_editor_meters.jpg" alt="New Note Editor with Meters and Voice Recording" width="290" /> |
+| <img src="docs/screenshots/05_tools_themes_langs.jpg" alt="Tools, 4 Eye-Comfort Themes & 10 Languages — Warm Red Theme" width="290" /> | <img src="docs/screenshots/06_about_and_guide.jpg" alt="About & User Guide 1.2.0" width="290" /> |
 
-### الأدوات المدمجة والأقسام ولوحة الإحصاءات والمفضلة | Built-In Tools, Sections, Statistics & Favorites
-| الأدوات (الراديو، العملات، الوحدات، حول البرنامج) | إدارة الأقسام والتنظيم الهرمي |
-| :---: | :---: |
-| <img src="docs/screenshots/07_tools_and_languages.jpg" alt="Built-in Tools Hub and About Guide" width="290" /> | <img src="docs/screenshots/08_sections_new.jpg" alt="Sections and Hierarchical Organization" width="290" /> |
-
-| لوحة الإحصاءات الشاملة (توزيع الأنواع الـ 13) | قوائم المفضلة السريعة |
-| :---: | :---: |
-| <img src="docs/screenshots/09_statistics_dashboard.jpg" alt="Comprehensive Statistics Dashboard" width="290" /> | <img src="docs/screenshots/10_favorites.jpg" alt="Favorites Lists" width="290" /> |
+### 🌍 لقطات الموبايل بكل اللغات الـ 10 | Screenshots in All 10 Languages
+| اللغة / Language | 1. الريلز (8s) | 2. الصور (Brown) | 3. الكتابية ★ (White) | 4. الراديو (Black) | 5. الأدوات (Red) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **العربية (ar)** | [View](docs/screenshots/langs/ar/01_reels.jpg) | [View](docs/screenshots/langs/ar/02_photos.jpg) | [View](docs/screenshots/langs/ar/03_notes.jpg) | [View](docs/screenshots/langs/ar/04_radio.jpg) | [View](docs/screenshots/langs/ar/05_tools.jpg) |
+| **English (en)** | [View](docs/screenshots/langs/en/01_reels.jpg) | [View](docs/screenshots/langs/en/02_photos.jpg) | [View](docs/screenshots/langs/en/03_notes.jpg) | [View](docs/screenshots/langs/en/04_radio.jpg) | [View](docs/screenshots/langs/en/05_tools.jpg) |
+| **Français (fr)** | [View](docs/screenshots/langs/fr/01_reels.jpg) | [View](docs/screenshots/langs/fr/02_photos.jpg) | [View](docs/screenshots/langs/fr/03_notes.jpg) | [View](docs/screenshots/langs/fr/04_radio.jpg) | [View](docs/screenshots/langs/fr/05_tools.jpg) |
+| **Español (es)** | [View](docs/screenshots/langs/es/01_reels.jpg) | [View](docs/screenshots/langs/es/02_photos.jpg) | [View](docs/screenshots/langs/es/03_notes.jpg) | [View](docs/screenshots/langs/es/04_radio.jpg) | [View](docs/screenshots/langs/es/05_tools.jpg) |
+| **Deutsch (de)** | [View](docs/screenshots/langs/de/01_reels.jpg) | [View](docs/screenshots/langs/de/02_photos.jpg) | [View](docs/screenshots/langs/de/03_notes.jpg) | [View](docs/screenshots/langs/de/04_radio.jpg) | [View](docs/screenshots/langs/de/05_tools.jpg) |
+| **Italiano (it)** | [View](docs/screenshots/langs/it/01_reels.jpg) | [View](docs/screenshots/langs/it/02_photos.jpg) | [View](docs/screenshots/langs/it/03_notes.jpg) | [View](docs/screenshots/langs/it/04_radio.jpg) | [View](docs/screenshots/langs/it/05_tools.jpg) |
+| **中文 (zh)** | [View](docs/screenshots/langs/zh/01_reels.jpg) | [View](docs/screenshots/langs/zh/02_photos.jpg) | [View](docs/screenshots/langs/zh/03_notes.jpg) | [View](docs/screenshots/langs/zh/04_radio.jpg) | [View](docs/screenshots/langs/zh/05_tools.jpg) |
+| **日本語 (ja)** | [View](docs/screenshots/langs/ja/01_reels.jpg) | [View](docs/screenshots/langs/ja/02_photos.jpg) | [View](docs/screenshots/langs/ja/03_notes.jpg) | [View](docs/screenshots/langs/ja/04_radio.jpg) | [View](docs/screenshots/langs/ja/05_tools.jpg) |
+| **Русский (ru)** | [View](docs/screenshots/langs/ru/01_reels.jpg) | [View](docs/screenshots/langs/ru/02_photos.jpg) | [View](docs/screenshots/langs/ru/03_notes.jpg) | [View](docs/screenshots/langs/ru/04_radio.jpg) | [View](docs/screenshots/langs/ru/05_tools.jpg) |
+| **Türkçe (tr)** | [View](docs/screenshots/langs/tr/01_reels.jpg) | [View](docs/screenshots/langs/tr/02_photos.jpg) | [View](docs/screenshots/langs/tr/03_notes.jpg) | [View](docs/screenshots/langs/tr/04_radio.jpg) | [View](docs/screenshots/langs/tr/05_tools.jpg) |
 
 ---
 
